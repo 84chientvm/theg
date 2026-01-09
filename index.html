@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thu ngân tiệm tóc</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f2f2f2;
+}
+.container { padding: 16px; }
+h1 { text-align: center; margin: 10px 0 20px; }
+
+.btn {
+  width: 100%;
+  height: 72px;
+  font-size: 20px;
+  margin-bottom: 12px;
+  border: none;
+  border-radius: 14px;
+  background: #222;
+  color: white;
+}
+.btn.secondary { background: #555; }
+.btn.danger { background: #e74c3c; }
+.btn.pay {
+  background: #2ecc71;
+  height: 80px;
+  font-size: 24px;
+}
+
+.total {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+  margin: 20px 0;
+}
+.hidden { display: none; }
+
+.item {
+  padding: 10px 0;
+  border-bottom: 1px solid #ddd;
+  font-size: 18px;
+}
+.footer-btn { margin-top: 20px; }
+</style>
+</head>
+
+<body>
+
+<!-- SALE SCREEN -->
+<div class="container" id="screen-sale">
+  <h1>💈 THU NGÂN</h1>
+
+  <button class="btn" onclick="add(70000)">CẮT – 70.000</button>
+  <button class="btn" onclick="add(30000)">GỘI – 30.000</button>
+  <button class="btn" onclick="add(150000)">NHUỘM – 150.000</button>
+  <button class="btn" onclick="add(200000)">UỐN – 200.000</button>
+
+  <div class="total">TỔNG: <span id="total">0</span> đ</div>
+
+  <button class="btn secondary" onclick="removeLast()">↩ TRỪ 1 MÓN CUỐI</button>
+  <button class="btn danger" onclick="resetBill()">❌ HỦY HÓA ĐƠN</button>
+
+  <button class="btn pay" onclick="pay()">HOÀN TẤT</button>
+
+  <div class="footer-btn">
+    <button class="btn secondary" onclick="askPassword()">📜 LỊCH SỬ</button>
+  </div>
+</div>
+
+<!-- HISTORY SCREEN -->
+<div class="container hidden" id="screen-history">
+  <h1>📜 LỊCH SỬ</h1>
+  <div id="history-list"></div>
+
+  <div class="footer-btn">
+    <button class="btn secondary" onclick="changePassword()">🔑 Đổi mật khẩu</button>
+    <button class="btn" onclick="back()">⬅ Quay lại</button>
+  </div>
+</div>
+
+<script>
+/* ===== DATA ===== */
+let items = [];
+let invoices = JSON.parse(localStorage.getItem("invoices") || "[]");
+
+/* ===== PASSWORD INIT ===== */
+if (!localStorage.getItem("history_password")) {
+  localStorage.setItem("history_password", "1234");
+}
+
+/* ===== SALE ===== */
+function add(amount) {
+  items.push(amount);
+  renderTotal();
+}
+
+function removeLast() {
+  if (items.length === 0) return;
+  items.pop();
+  renderTotal();
+}
+
+function resetBill() {
+  if (!confirm("Hủy toàn bộ hóa đơn?")) return;
+  items = [];
+  renderTotal();
+}
+
+function renderTotal() {
+  let total = items.reduce((a, b) => a + b, 0);
+  document.getElementById("total").innerText = total.toLocaleString();
+}
+
+function pay() {
+  if (items.length === 0) return;
+  let total = items.reduce((a, b) => a + b, 0);
+
+  invoices.push({
+    total,
+    time: new Date().toISOString()
+  });
+
+  localStorage.setItem("invoices", JSON.stringify(invoices));
+  items = [];
+  renderTotal();
+  alert("✅ Đã lưu hóa đơn");
+}
+
+/* ===== PASSWORD ===== */
+function askPassword() {
+  let input = prompt("Nhập mật khẩu xem lịch sử:");
+  if (input === localStorage.getItem("history_password")) {
+    showHistory();
+  } else {
+    alert("❌ Sai mật khẩu");
+  }
+}
+
+function changePassword() {
+  let oldPwd = prompt("Mật khẩu cũ:");
+  if (oldPwd !== localStorage.getItem("history_password")) {
+    alert("Sai mật khẩu cũ");
+    return;
+  }
+  let newPwd = prompt("Mật khẩu mới:");
+  if (!newPwd) return;
+  localStorage.setItem("history_password", newPwd);
+  alert("✅ Đã đổi mật khẩu");
+}
+
+/* ===== HISTORY ===== */
+function showHistory() {
+  document.getElementById("screen-sale").classList.add("hidden");
+  document.getElementById("screen-history").classList.remove("hidden");
+
+  let list = document.getElementById("history-list");
+  list.innerHTML = "";
+
+  if (invoices.length === 0) {
+    list.innerHTML = "<p>Chưa có dữ liệu</p>";
+    return;
+  }
+
+  let today = new Date().toLocaleDateString();
+  let totalToday = 0;
+
+  invoices.slice().reverse().forEach(i => {
+    let d = new Date(i.time);
+    let dateStr = d.toLocaleDateString();
+    let timeStr = d.toLocaleTimeString();
+
+    if (dateStr === today) totalToday += i.total;
+
+    list.innerHTML += `
+      <div class="item">
+        ${dateStr} ${timeStr} — <b>${i.total.toLocaleString()} đ</b>
+      </div>`;
+  });
+
+  list.innerHTML =
+    `<div class="item"><b>TỔNG HÔM NAY: ${totalToday.toLocaleString()} đ</b></div>` +
+    list.innerHTML;
+}
+
+function back() {
+  document.getElementById("screen-history").classList.add("hidden");
+  document.getElementById("screen-sale").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
